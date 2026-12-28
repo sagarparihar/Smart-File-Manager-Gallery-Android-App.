@@ -295,7 +295,7 @@ private fun PhotoThumbnail(uri: Uri) {
         }
     }
     if (bitmap != null) {
-        Image(bitmap!!.asImageBitmap(), contentDescription = "Photo thumbnail", modifier = Modifier.fillMaxWidth().weight(1f), contentScale = ContentScale.Crop)
+        Image(bitmap!!.asImageBitmap(), contentDescription = "Photo thumbnail", modifier = Modifier.fillMaxWidth().height(100.dp), contentScale = ContentScale.Crop)
     } else {
         Icon(Icons.Filled.Image, null, tint = Accent, modifier = Modifier.size(30.dp))
     }
