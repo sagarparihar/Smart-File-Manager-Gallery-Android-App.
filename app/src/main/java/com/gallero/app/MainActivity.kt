@@ -1,6 +1,7 @@
 package com.gallero.app
 
 import android.Manifest
+import android.graphics.BitmapFactory
 import android.content.ContentUris
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -11,6 +12,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -24,11 +26,15 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.layout.ContentScale
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val Ink = Color(0xFF18212F)
 private val Accent = Color(0xFF5267E8)
@@ -191,7 +197,7 @@ private fun GalleryScreen() {
     }
     fun loadPhotos() {
         val result = mutableListOf<PhotoItem>()
-        val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
+        val collection = MediaStore.Images.Media.EXTERNAL_CONTENT_URI
         val projection = arrayOf(MediaStore.Images.Media._ID, MediaStore.Images.Media.DISPLAY_NAME)
         context.contentResolver.query(collection, projection, null, null, MediaStore.Images.Media.DATE_ADDED + " DESC")?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Images.Media._ID)
@@ -227,7 +233,7 @@ private fun GalleryScreen() {
                 items(photos) { photo ->
                     Card(shape = RoundedCornerShape(10.dp), colors = CardDefaults.cardColors(containerColor = Color.White), modifier = Modifier.aspectRatio(1f)) {
                         Column(Modifier.fillMaxSize().padding(8.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(Icons.Filled.Image, null, tint = Accent, modifier = Modifier.size(30.dp))
+                            PhotoThumbnail(photo.uri)
                             Text(photo.name, maxLines = 2, style = MaterialTheme.typography.labelSmall, color = Ink)
                         }
                     }
@@ -272,5 +278,25 @@ private fun SettingsScreen() {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PhotoThumbnail(uri: Uri) {
+    val context = LocalContext.current
+    val bitmap by produceState<android.graphics.Bitmap?>(initialValue = null, key1 = uri) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { stream ->
+                    val options = BitmapFactory.Options().apply { inSampleSize = 4 }
+                    BitmapFactory.decodeStream(stream, null, options)
+                }
+            }.getOrNull()
+        }
+    }
+    if (bitmap != null) {
+        Image(bitmap!!.asImageBitmap(), contentDescription = "Photo thumbnail", modifier = Modifier.fillMaxWidth().weight(1f), contentScale = ContentScale.Crop)
+    } else {
+        Icon(Icons.Filled.Image, null, tint = Accent, modifier = Modifier.size(30.dp))
     }
 }
