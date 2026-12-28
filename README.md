@@ -1,0 +1,1 @@
+# Smart-File-Manager-Gallery-Android-App.
